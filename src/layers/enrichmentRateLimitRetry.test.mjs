@@ -23,11 +23,26 @@ import { createEnrichment } from './flights/enrichment.js';
  */
 const LIMITED_RETRY_MS = 45_000;
 
-/** The Flights source over a proxy that refuses the first lookup, then answers. */
+/**
+ * A type lookup asks the aircraft type database first and adsbdb only for an
+ * address it lacks. The fakes below answer the database with a miss and count
+ * only adsbdb calls.
+ */
+const isDatabase = (url) => String(url).includes('/api/aircraft-types');
+const databaseMiss = () =>
+  new Response(JSON.stringify({ aircraft: {}, typeNames: {} }), {
+    status: 200,
+  });
+
+/**
+ * The Flights source over a proxy whose database lacks the aircraft and whose
+ * adsbdb refuses the first lookup, then answers.
+ */
 function refusingOnce() {
   const calls = [];
   const source = createFlightSource({
     fetchImpl: async (url) => {
+      if (isDatabase(url)) return databaseMiss();
       calls.push(String(url));
       if (calls.length === 1)
         return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), {
@@ -108,6 +123,7 @@ test('an answered lookup is still asked for only once', async (t) => {
   const enrichment = createLocalAdsbEnrichment({
     source: createFlightSource({
       fetchImpl: async (url) => {
+        if (isDatabase(url)) return databaseMiss();
         calls.push(String(url));
         return new Response(JSON.stringify({ found: false }), { status: 200 });
       },
@@ -164,4 +180,29 @@ test('Flights asks again after a 429 once its delay has passed', async (t) => {
   await settleUntil(() => applied);
   assert.equal(calls.length, 2, 'the aircraft is asked for again');
   assert.equal(applied?.typeCode, 'B738');
+});
+
+test('a refused database lookup still gets the type from adsbdb', async () => {
+  const calls = [];
+  const source = createFlightSource({
+    fetchImpl: async (url) => {
+      calls.push(String(url));
+      if (isDatabase(url))
+        return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), {
+          status: 429,
+        });
+      return new Response(
+        JSON.stringify({
+          found: true,
+          typeCode: 'B738',
+          typeName: 'Boeing 737-800',
+        }),
+        { status: 200 },
+      );
+    },
+  });
+  const answer = await source.getEnrichment({ kind: 'type', id: 'abc123' });
+  assert.equal(answer?.typeCode, 'B738');
+  assert.equal(calls.length, 2);
+  assert.match(calls[1], /\/api\/adsbdb\/type\/abc123$/);
 });
