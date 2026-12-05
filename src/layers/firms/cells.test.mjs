@@ -208,6 +208,10 @@ for (const sceneFromViewer of [false, true]) {
       assert.equal(heat.alpha, 0.5);
       assert.equal(h.icons().show, true);
       assert.equal([...h.icons().items.values()][0].alpha, 0.5);
+      moveTo(h, 3_125_000);
+      assert.equal(heat.alpha, 0.15625);
+      moveTo(h, 2_500_000);
+      assert.equal(heat.alpha, 0);
       // Close in: markers alone; the heatmap stays mapped at alpha 0.
       moveTo(h, 500_000);
       assert.equal(heat.alpha, 0);

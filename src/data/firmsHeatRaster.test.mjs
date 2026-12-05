@@ -36,7 +36,7 @@ test('the heat never hides the map: no stop is more than 60% opaque', () => {
   );
   for (let i = 0; i <= 100; i++) {
     assert.ok(
-      heatColorAt(i / 100)[3] <= 153,
+      heatColorAt(i / 100)[3] <= Math.round(HEAT_MAX_ALPHA * 255),
       `alpha at ${i}% exceeded 60% ceiling`,
     );
   }
