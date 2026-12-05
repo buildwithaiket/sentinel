@@ -161,7 +161,11 @@ function buildCandidate(observations, minimumSources) {
   const first = ordered[0];
   const last = ordered.at(-1);
   return Object.freeze({
-    id: 'fusion:' + encodeURIComponent(first.sourceId) + ':' + encodeURIComponent(first.id),
+    id:
+      'fusion:' +
+      encodeURIComponent(first.sourceId) +
+      ':' +
+      encodeURIComponent(first.id),
     category: first.category,
     title: first.title,
     firstObservedAt: first.observedAt,
@@ -191,7 +195,8 @@ export function correlateObservations(
     minimumSources = 2,
   } = {},
 ) {
-  if (!Array.isArray(input)) throw new TypeError('Observations must be an array');
+  if (!Array.isArray(input))
+    throw new TypeError('Observations must be an array');
   if (!Number.isFinite(timeWindowMs) || timeWindowMs < 0)
     throw new RangeError('timeWindowMs must be a non-negative number');
   if (!Number.isFinite(maxDistanceKm) || maxDistanceKm < 0)
